@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "donations",
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -71,6 +72,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "accounts.context_processors.roles",
             ],
         },
     },
@@ -162,6 +164,12 @@ except InvalidOperation:
     DONATION_VALUE_PER_POUND = Decimal("3.90")
 
 LOGIN_REDIRECT_URL = "donation-create"
+
+# Log in with a username or an email address.
+AUTHENTICATION_BACKENDS = ["accounts.backends.UsernameOrEmailBackend"]
+
+# How long invite and password-reset links work.
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 7
 LOGOUT_REDIRECT_URL = "login"
 
 CSRF_TRUSTED_ORIGINS = [

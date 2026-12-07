@@ -65,6 +65,13 @@ def _get_brevo_api() -> sib_api_v3_sdk.TransactionalEmailsApi:
 # Public helpers
 # ---------------------------------------------------------------------------
 
+def redirect_address() -> str | None:
+    """Where every email actually goes in test mode; None when sending for real."""
+    if _is_live():
+        return None
+    return os.environ.get("LIVE_EMAIL_RECIPIENT_OVERRIDE", _DEFAULT_OVERRIDE).strip()
+
+
 def get_unsubscribe_url(token: str) -> str:
     base = os.environ.get("SITE_BASE_URL", "http://localhost:8000").rstrip("/")
     return f"{base}/unsubscribe/{token}/"
@@ -115,6 +122,7 @@ def send_email(
     subject: str,
     html_content: str,
     donation=None,
+    bcc_monitors: bool = True,
 ):
     """
     Send a transactional email via Brevo.
@@ -134,6 +142,9 @@ def send_email(
           - checks opt_in_email and unsubscribe status
           - ensures an unsubscribe token exists
           - appends an unsubscribe footer to the HTML
+    bcc_monitors : bool
+        BCC RECEIPT_BCC_EMAILS (live mode only). Pass False for account
+        emails such as invites and password resets.
 
     Returns
     -------
@@ -192,7 +203,7 @@ def send_email(
     # BCC fixed monitoring addresses on every receipt, but only when sending for
     # real – in non-live mode we don't want to email the real BCC recipients.
     bcc = None
-    if _is_live() and RECEIPT_BCC_EMAILS:
+    if bcc_monitors and _is_live() and RECEIPT_BCC_EMAILS:
         bcc = [{"email": addr} for addr in RECEIPT_BCC_EMAILS]
         logger.info("BCC'ing receipt to %s", ", ".join(RECEIPT_BCC_EMAILS))
 

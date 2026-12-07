@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Staff{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="page-head">
+        <h2>Manage Staff</h2>
+        <a class="btn" href="{% url 'staff-create' %}">+ Add a person</a>
+    </div>
+
+    <div class="callout">
+        <b>Everyone on this list can record donations at every site.</b>
+        Accounts aren't tied to a site: after logging in, each person picks the site they're working at
+        (and can change it any time). To give a new volunteer access, add them here; you don't need a
+        separate login per site.
+    </div>
+
+    <p class="muted" style="margin-top: 0;">
+        <span class="badge">Staff</span> record and review donations.
+        <span class="badge badge-admin">Admin</span> can also manage sites and staff.
+    </p>
+
+    <div class="table-responsive">
+        <table style="min-width: 640px;">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Logs in with</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Last login</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>
+                        <a href="{% url 'staff-edit' row.user.pk %}">{{ row.user.get_full_name|default:row.user.username }}</a>
+                        {% if row.user.pk == user.pk %}<span class="muted">(you)</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if row.user.email %}{{ row.user.email }}{% if row.user.username|lower != row.user.email|lower %}<br><span class="muted">{{ row.user.username }}</span>{% endif %}
+                        {% else %}{{ row.user.username }} <span class="muted">(no email)</span>{% endif %}
+                    </td>
+                    <td>{% if row.is_admin %}<span class="badge badge-admin">Admin</span>{% else %}<span class="badge">Staff</span>{% endif %}</td>
+                    <td>{% if row.pending %}<span class="badge badge-pending">Invite sent</span>{% else %}<span class="badge badge-ok">Active</span>{% endif %}</td>
+                    <td>{% if row.user.last_login %}{{ row.user.last_login|date:"M j, Y" }}{% else %}<span class="muted">Never</span>{% endif %}</td>
+                    <td><div class="actions"><a class="btn-secondary btn-small" href="{% url 'staff-edit' row.user.pk %}">Edit</a></div></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="muted">No one yet. Use <b>Add a person</b> to invite someone.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

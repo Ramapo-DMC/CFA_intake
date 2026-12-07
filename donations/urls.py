@@ -1,7 +1,7 @@
 from django.urls import path
 
 
-from . import views
+from . import site_views, views
 from .site_select_form import SiteSelectForm
 
 urlpatterns = [
@@ -18,4 +18,9 @@ urlpatterns = [
     path("donations/<int:pk>/edit/", views.donation_edit, name="donation-edit"),
     path("donations/<int:pk>/delete/", views.donation_delete, name="donation-delete"),
     path("unsubscribe/<str:token>/", views.unsubscribe, name="unsubscribe"),
+
+    path("manage/sites/", site_views.site_list, name="site-list"),
+    path("manage/sites/<int:pk>/", site_views.site_edit, name="site-edit"),
+    path("manage/sites/<int:pk>/toggle-active/", site_views.site_toggle_active, name="site-toggle-active"),
+    path("manage/sites/<int:pk>/delete/", site_views.site_delete, name="site-delete"),
 ]

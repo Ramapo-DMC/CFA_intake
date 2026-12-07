@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}{% if creating %}Add a Person{% else %}{{ person.get_full_name|default:person.username }}{% endif %}{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'staff-list' %}">&larr; All staff</a></p>
+
+<div class="panel" style="max-width: 620px;">
+    {% if creating %}
+        <h2 style="margin-top: 0;">Add a person</h2>
+        <p class="muted">They'll be able to log in and record donations at every site.</p>
+    {% else %}
+        <div class="page-head">
+            <h2>{{ person.get_full_name|default:person.username }}{% if editing_self %} <span class="muted" style="font-size: 1rem;">(you)</span>{% endif %}</h2>
+            <span>
+                {% if role == "admin" %}<span class="badge badge-admin">Admin</span>{% else %}<span class="badge">Staff</span>{% endif %}
+                {% if pending %}<span class="badge badge-pending">Invite sent, not yet accepted</span>{% else %}<span class="badge badge-ok">Active</span>{% endif %}
+            </span>
+        </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="grid">
+            {% include "accounts/_field.html" with field=form.first_name %}
+            {% include "accounts/_field.html" with field=form.last_name %}
+        </div>
+        {% include "accounts/_field.html" with field=form.email %}
+        {% include "accounts/_field.html" with field=form.username %}
+
+        {% if form.role %}
+        <div class="form-row">
+            <label>Role</label>
+            {{ form.role.errors }}
+            {% for choice in form.role %}
+                <div style="margin: 4px 0;">{{ choice.tag }} <label for="{{ choice.id_for_label }}" style="display: inline; font-weight: 400;">{{ choice.choice_label }}</label></div>
+            {% endfor %}
+        </div>
+        {% elif editing_self %}
+            <p class="help">You can't change your own role. Another admin can.</p>
+        {% endif %}
+
+        {% if creating %}
+        <fieldset style="border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 4px; margin: 0 0 14px;">
+            <legend class="muted" style="padding: 0 6px;">No email address? Set a password for them</legend>
+            {% include "accounts/_field.html" with field=form.password1 %}
+            {% include "accounts/_field.html" with field=form.password2 %}
+        </fieldset>
+        {% endif %}
+
+        <div class="actions">
+            <button class="btn" type="submit">{% if creating %}Add person{% else %}Save changes{% endif %}</button>
+            <a class="btn-secondary" href="{% url 'staff-list' %}">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{% if not creating %}
+<div class="panel" style="max-width: 620px; margin-top: 16px;">
+    <h3 style="margin-top: 0;">Password</h3>
+    {% if pending %}
+        <p class="muted">They haven't set a password yet.{% if person.email %} If the invite got lost or expired, send a new one.{% endif %}</p>
+    {% endif %}
+    <div class="actions">
+        {% if person.email %}
+        <form class="inline-form" method="post" action="{% url 'staff-send-email' person.pk %}">
+            {% csrf_token %}
+            <button class="btn" type="submit">{% if pending %}Send invite again{% else %}Email a password reset link{% endif %}</button>
+        </form>
+        {% endif %}
+        <a class="btn-secondary" href="{% url 'staff-set-password' person.pk %}">Set a password for them</a>
+    </div>
+</div>
+
+{% if not editing_self %}
+<div class="panel" style="max-width: 620px; margin-top: 16px;">
+    <h3 style="margin-top: 0;">Delete account</h3>
+    <p class="muted">They'll no longer be able to log in. Donations they recorded are not affected.</p>
+    <form method="post" action="{% url 'staff-delete' person.pk %}"
+          onsubmit="return confirm('Delete {{ person.get_full_name|default:person.username|escapejs }}\'s account? This can\'t be undone.');">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Delete account</button>
+    </form>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

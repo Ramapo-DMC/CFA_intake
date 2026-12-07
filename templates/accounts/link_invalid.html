@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Link Expired{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width: 460px; margin: 40px auto;">
+    <h2 style="margin-top: 0;">This link no longer works</h2>
+    <p>Each link works only once and expires after a week.</p>
+    {% if activating %}
+        <p>Ask the admin who invited you to send a new invite from <b>Admin &rsaquo; Manage Staff</b>.</p>
+        <p class="muted">Already set your password? Just log in.</p>
+    {% else %}
+        <p><a href="{% url 'forgot-password' %}">Send me a new link</a></p>
+    {% endif %}
+    <a class="btn-secondary" href="{% url 'login' %}">Go to log in</a>
+</div>
+{% endblock %}

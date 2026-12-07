@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Rename {{ site.name }}{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'site-list' %}">&larr; All sites</a></p>
+
+<div class="panel" style="max-width: 460px;">
+    <h2 style="margin-top: 0;">Rename {{ site.name }}</h2>
+    {% if site.donation_count %}
+    <p class="muted">The new name also shows on this site's {{ site.donation_count }} existing donation{{ site.donation_count|pluralize }}, in the log and in exports.</p>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {% include "accounts/_field.html" with field=form.name %}
+        <button class="btn" type="submit">Save</button>
+        <a class="btn-secondary" href="{% url 'site-list' %}">Cancel</a>
+    </form>
+</div>
+{% endblock %}

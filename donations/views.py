@@ -314,7 +314,7 @@ def donation_create(request):
     if not site_id:
         return redirect("site-select")
     try:
-        site = Site.objects.get(id=site_id)
+        site = Site.objects.get(id=site_id, is_active=True)
     except Site.DoesNotExist:
         return redirect("site-select")
     success = False

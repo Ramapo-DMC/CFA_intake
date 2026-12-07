@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Sites{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="page-head"><h2>Manage Sites</h2></div>
+
+    <div class="callout">
+        <b>Sites are places, not logins.</b> Every staff member can record donations at every active site:
+        they pick the site after logging in. To give someone access, add them in
+        <a href="{% url 'staff-list' %}">Manage Staff</a>.
+    </div>
+
+    <form method="post" class="actions" style="margin-bottom: 18px; align-items: flex-end;">
+        {% csrf_token %}
+        <div style="flex: 1; min-width: 220px;">
+            <label for="{{ form.name.id_for_label }}" style="display: block; font-weight: 600; margin-bottom: 6px;">Add a site</label>
+            {{ form.name.errors }}
+            {{ form.name }}
+        </div>
+        <button class="btn" type="submit">Add site</button>
+    </form>
+
+    <div class="table-responsive">
+        <table style="min-width: 560px;">
+            <thead>
+                <tr><th>Site</th><th>Status</th><th>Donations</th><th></th></tr>
+            </thead>
+            <tbody>
+            {% for site in sites %}
+                <tr{% if not site.is_active %} class="muted"{% endif %}>
+                    <td>{{ site.name }}</td>
+                    <td>{% if site.is_active %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge">Inactive</span>{% endif %}</td>
+                    <td>{{ site.donation_count }}</td>
+                    <td><div class="actions">
+                        <a class="btn-secondary btn-small" href="{% url 'site-edit' site.pk %}">Rename</a>
+                        <form class="inline-form" method="post" action="{% url 'site-toggle-active' site.pk %}">
+                            {% csrf_token %}
+                            <button class="btn-secondary btn-small" type="submit">{% if site.is_active %}Make inactive{% else %}Make active{% endif %}</button>
+                        </form>
+                        {% if site.donation_count == 0 %}
+                        <form class="inline-form" method="post" action="{% url 'site-delete' site.pk %}"
+                              onsubmit="return confirm('Delete {{ site.name|escapejs }}?');">
+                            {% csrf_token %}
+                            <button class="btn btn-danger btn-small" type="submit">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" class="muted">No sites yet. Add one above.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="help">A site with donations can't be deleted, because its donations would lose their site.
+        Make it inactive instead: its donations stay in the log and reports, but staff can't choose it for new ones.</p>
+</div>
+{% endblock %}
