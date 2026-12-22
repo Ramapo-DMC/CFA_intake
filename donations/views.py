@@ -1,6 +1,7 @@
 
 import csv
 import logging
+from urllib.parse import urlencode
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth.decorators import login_required
@@ -123,17 +124,29 @@ def donation_delete(request, pk):
     return JsonResponse({"success": True})
 
 
-@login_required
-def donation_export_csv(request):
-    # Use same filters as donation_log
-    query = request.GET.get("q", "").strip()
-    site = request.GET.get("site", "").strip()
-    donor_type = request.GET.get("donor_type", "").strip()
-    date_from = request.GET.get("date_from", "").strip()
-    date_to = request.GET.get("date_to", "").strip()
+# Bags or boxes with no usable weight: the donations whose acknowledgment
+# letter has no dollar amount for them. DonationForm now refuses to save these,
+# but ones recorded before that rule still exist and need a weight added.
+MISSING_WEIGHT = (Q(num_bags__gt=0) | Q(num_boxes__gt=0)) & (
+    Q(total_weight__isnull=True) | Q(total_weight__lte=0)
+)
 
+
+def _filtered_donations(request):
+    """
+    The donation log's filters, read from the query string and applied.
+
+    Shared by the log and both exports so an export always holds exactly what
+    the log was showing. Returns the queryset and the filter values, for
+    putting back into the filter form and the export links.
+    """
+    filters = {
+        key: request.GET.get(key, "").strip()
+        for key in ("q", "site", "donor_type", "date_from", "date_to", "weight")
+    }
     donations = Donation.objects.select_related("site").prefetch_related("items").all()
-    if query:
+    if filters["q"]:
+        query = filters["q"]
         donations = donations.filter(
             Q(donor_name__icontains=query)
             | Q(email__icontains=query)
@@ -141,14 +154,22 @@ def donation_export_csv(request):
             | Q(notes__icontains=query)
             | Q(site__name__icontains=query)
         )
-    if site:
-        donations = donations.filter(site__name__iexact=site)
-    if donor_type:
-        donations = donations.filter(donor_type=donor_type)
-    if date_from:
-        donations = donations.filter(donation_date__gte=date_from)
-    if date_to:
-        donations = donations.filter(donation_date__lte=date_to)
+    if filters["site"]:
+        donations = donations.filter(site__name__iexact=filters["site"])
+    if filters["donor_type"]:
+        donations = donations.filter(donor_type=filters["donor_type"])
+    if filters["date_from"]:
+        donations = donations.filter(donation_date__gte=filters["date_from"])
+    if filters["date_to"]:
+        donations = donations.filter(donation_date__lte=filters["date_to"])
+    if filters["weight"] == "missing":
+        donations = donations.filter(MISSING_WEIGHT)
+    return donations, filters
+
+
+@login_required
+def donation_export_csv(request):
+    donations, _ = _filtered_donations(request)
 
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="donations.csv"'
@@ -181,30 +202,7 @@ def donation_export_csv(request):
 
 @login_required
 def donation_export_pdf(request):
-    # Use same filters as donation_log
-    query = request.GET.get("q", "").strip()
-    site = request.GET.get("site", "").strip()
-    donor_type = request.GET.get("donor_type", "").strip()
-    date_from = request.GET.get("date_from", "").strip()
-    date_to = request.GET.get("date_to", "").strip()
-
-    donations = Donation.objects.select_related("site").prefetch_related("items").all()
-    if query:
-        donations = donations.filter(
-            Q(donor_name__icontains=query)
-            | Q(email__icontains=query)
-            | Q(phone_number__icontains=query)
-            | Q(notes__icontains=query)
-            | Q(site__name__icontains=query)
-        )
-    if site:
-        donations = donations.filter(site__name__iexact=site)
-    if donor_type:
-        donations = donations.filter(donor_type=donor_type)
-    if date_from:
-        donations = donations.filter(donation_date__gte=date_from)
-    if date_to:
-        donations = donations.filter(donation_date__lte=date_to)
+    donations, _ = _filtered_donations(request)
 
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = 'attachment; filename="donations.pdf"'
@@ -436,29 +434,7 @@ def donation_create(request):
 
 @login_required
 def donation_log(request):
-    query = request.GET.get("q", "").strip()
-    site = request.GET.get("site", "").strip()
-    donor_type = request.GET.get("donor_type", "").strip()
-    date_from = request.GET.get("date_from", "").strip()
-    date_to = request.GET.get("date_to", "").strip()
-
-    donations = Donation.objects.select_related("site").prefetch_related("items").all()
-    if query:
-        donations = donations.filter(
-            Q(donor_name__icontains=query)
-            | Q(email__icontains=query)
-            | Q(phone_number__icontains=query)
-            | Q(notes__icontains=query)
-            | Q(site__name__icontains=query)
-        )
-    if site:
-        donations = donations.filter(site__name__iexact=site)
-    if donor_type:
-        donations = donations.filter(donor_type=donor_type)
-    if date_from:
-        donations = donations.filter(donation_date__gte=date_from)
-    if date_to:
-        donations = donations.filter(donation_date__lte=date_to)
+    donations, filters = _filtered_donations(request)
 
     site_totals = (
         Donation.objects.values(site_name=F("site__name"))
@@ -479,11 +455,13 @@ def donation_log(request):
 
     context = {
         "donations": donations,
-        "query": query,
-        "site": site,
-        "donor_type": donor_type,
-        "date_from": date_from,
-        "date_to": date_to,
+        "query": filters["q"],
+        "site": filters["site"],
+        "donor_type": filters["donor_type"],
+        "date_from": filters["date_from"],
+        "date_to": filters["date_to"],
+        "weight": filters["weight"],
+        "export_query": urlencode(filters),
         "donor_type_choices": donor_type_choices,
         "active_sites": Site.objects.filter(is_active=True).order_by("name"),
         "total_count": donations.count(),

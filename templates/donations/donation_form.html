@@ -676,7 +676,7 @@
                 </div>
               </div>
               <div class="wz-field">
-                <label for="id_total_weight">Total Weight (lbs)</label>
+                <label for="id_total_weight">Total Weight (lbs) <span id="dl-weight-req" class="dl-unit" hidden>required for bags/boxes</span></label>
                 {{ form.total_weight.errors }}
                 {{ form.total_weight }}
               </div>
@@ -1127,6 +1127,17 @@
   const setOpen = (el, open) => el.classList.toggle("open", open);
   const qtyText = (q) => (q === Math.floor(q) ? String(q) : q.toFixed(2));
 
+  // Bags and boxes are valued only through their weight, so a count without
+  // one would leave the acknowledgment letter with no dollar amount. The
+  // server enforces the same rule (DonationForm.clean); this just says so
+  // before the donor gets as far as saving.
+  const WEIGHT_MSG  = "Enter the total weight (lbs) of the bags/boxes donated.";
+  const weightReq   = document.getElementById("dl-weight-req");
+  const needsWeight = () => (num(fBags) > 0 || num(fBoxes) > 0) && !(num(fWeight) > 0);
+  const markWeight  = () => { weightReq.hidden = !(num(fBags) > 0 || num(fBoxes) > 0); };
+  fBags.addEventListener("input", markWeight);
+  fBoxes.addEventListener("input", markWeight);
+
   /* ── Read the current lines out of the form ─────────── */
   function readLines() {
     const lines = [];
@@ -1314,6 +1325,11 @@
         errBox.textContent = "Enter a number of bags, boxes or a total weight.";
         return;
       }
+      if (needsWeight()) {
+        errBox.textContent = WEIGHT_MSG;
+        fWeight.focus();
+        return;
+      }
     } else if (activeKind === "goods") {
       const q = parseFloat(qtyInput.value);
       if (isNaN(q) || q <= 0) {
@@ -1355,10 +1371,21 @@
       // message up afterwards -- otherwise the save is blocked silently.
       if (!activeKind) selectKind("goods");
       errBox.textContent = "Add at least one thing donated before saving.";
+      return;
+    }
+    // The bag/box inputs stay editable after the line is added, so the
+    // check on Add isn't enough on its own.
+    if (needsWeight()) {
+      e.preventDefault();
+      catSelect.value = "general";
+      selectKind("goods");
+      errBox.textContent = WEIGHT_MSG;
+      fWeight.focus();
     }
   });
 
   render();
+  markWeight();
   requestAnimationFrame(() => requestAnimationFrame(() => {
     [cgGoods, cgGeneral, cgQty, cgCash, cgGift, cgOther, cgAddBtn]
       .forEach((el) => el.classList.add("animated"));

@@ -334,7 +334,7 @@
 <!-- Filter -->
 <div class="panel" style="margin-bottom: 14px;">
     <form method="get">
-        <!-- Row 1: all five filter fields -->
+        <!-- Row 1: all filter fields -->
         <div class="lff-fields">
             <div class="lff-field">
                 <label for="q">Search</label>
@@ -366,6 +366,13 @@
                 <label for="date_to">To</label>
                 <input class="form-control" id="date_to" type="date" name="date_to" value="{{ date_to }}">
             </div>
+            <div class="lff-field">
+                <label for="weight">Weight</label>
+                <select class="form-control" id="weight" name="weight">
+                    <option value="">All donations</option>
+                    <option value="missing" {% if weight == "missing" %}selected{% endif %}>Bags/boxes missing weight</option>
+                </select>
+            </div>
         </div>
 
         <!-- Row 2: action buttons -->
@@ -373,8 +380,8 @@
             <button class="lff-btn lff-btn-filled" type="submit">Apply Filter</button>
             <a class="lff-btn lff-btn-outline" href="{% url 'donation-log' %}">Reset</a>
             <div class="lff-divider"></div>
-            <a class="lff-btn lff-btn-outline" href="{% url 'donation-export-csv' %}?q={{ query }}&site={{ site }}&donor_type={{ donor_type }}&date_from={{ date_from }}&date_to={{ date_to }}" target="_blank">Export CSV</a>
-            <a class="lff-btn lff-btn-outline" href="{% url 'donation-export-pdf' %}?q={{ query }}&site={{ site }}&donor_type={{ donor_type }}&date_from={{ date_from }}&date_to={{ date_to }}" target="_blank">Export PDF</a>
+            <a class="lff-btn lff-btn-outline" href="{% url 'donation-export-csv' %}?{{ export_query }}" target="_blank">Export CSV</a>
+            <a class="lff-btn lff-btn-outline" href="{% url 'donation-export-pdf' %}?{{ export_query }}" target="_blank">Export PDF</a>
         </div>
     </form>
 </div>

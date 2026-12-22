@@ -12,6 +12,11 @@ _phone_validator = RegexValidator(
     message="Enter a valid phone number (e.g. 555-123-4567 or (555) 867-5309).",
 )
 
+MISSING_WEIGHT_MESSAGE = (
+    "Enter the Total Weight (lbs) of the bags/boxes donated. "
+    "The donation's value is calculated from its weight."
+)
+
 
 
 class DonationForm(forms.ModelForm):
@@ -79,6 +84,15 @@ class DonationForm(forms.ModelForm):
                 "# of Bags, # of Boxes, Total Weight (lbs), Cash/Check $, "
                 "Gift Cards $ or Other Donation."
             )
+        # Bags and boxes carry no value of their own: General Food/Goods is
+        # valued from its weight, so a count without one leaves the donor's
+        # acknowledgment letter with no dollar amount. Enforced here rather
+        # than as a database constraint so that older donations recorded
+        # without a weight can still be loaded and found (the donation log's
+        # "Missing weight" filter); they must gain one the next time they are
+        # edited.
+        if (num_bags or num_boxes) and not (total_weight and total_weight > 0):
+            raise forms.ValidationError(MISSING_WEIGHT_MESSAGE)
         return cleaned_data
 
     def save_items(self, donation):
